@@ -1,0 +1,3101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>證件與文件批次透視拉正工具（100% 本機離線專業版）</title>
+  <style>
+    /* ==========================================================================
+       全域深色工作台樣式（Dark Slate / Indigo 專業配色，純內嵌 CSS 斷網運行）
+       ========================================================================== */
+    :root {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-surface: #1e293b;
+      --bg-elevated: #273549;
+      --bg-hover: #334155;
+      --border-color: #334155;
+      --border-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-soft: rgba(99, 102, 241, 0.18);
+      --accent: #38bdf8;
+      --success: #10b981;
+      --success-hover: #059669;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      line-height: 1.45;
+      user-select: none;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* 頂部功能導覽列 */
+    .topbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #6366f1, #3b82f6);
+      color: #fff;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.4);
+    }
+
+    .brand-title h1 {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--text-main);
+    }
+
+    .brand-title p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .security-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--success-soft);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 通用按鈕 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: #64748b;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+      border-color: var(--success-hover);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .btn-xs {
+      padding: 3px 7px;
+      font-size: 11px;
+    }
+
+    .btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: #a5b4fc;
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    /* 三欄式主工作台布局 */
+    .workbench {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 260px 1fr 340px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    @media (max-width: 1200px) {
+      .workbench {
+        grid-template-columns: 220px 1fr 310px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+      .workbench {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+    }
+
+    /* 側邊欄與面板共用結構 */
+    .sidebar-left,
+    .center-stage,
+    .sidebar-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar-left {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-color);
+    }
+
+    .sidebar-right {
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-color);
+      overflow-y: auto;
+    }
+
+    .section-header {
+      padding: 10px 14px;
+      background: rgba(30, 41, 59, 0.65);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-count {
+      background: var(--primary-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 左側批次佇列清單 */
+    .queue-nav-bar {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-panel);
+      flex-shrink: 0;
+    }
+
+    .queue-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .queue-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--text-muted);
+      font-size: 12px;
+      gap: 8px;
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 8px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      position: relative;
+    }
+
+    .queue-item:hover {
+      background: var(--bg-elevated);
+      border-color: #475569;
+    }
+
+    .queue-item.active {
+      background: rgba(99, 102, 241, 0.16);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
+    }
+
+    .queue-index {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 20px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .queue-item.active .queue-index {
+      color: #a5b4fc;
+    }
+
+    .queue-thumb-wrap {
+      width: 46px;
+      height: 36px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .queue-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .queue-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .queue-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-status-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .status-auto {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+    }
+
+    .status-edited {
+      background: var(--warning-soft);
+      color: #fbbf24;
+    }
+
+    .status-exported {
+      background: var(--success-soft);
+      color: #34d399;
+    }
+
+    .queue-del-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      opacity: 0.6;
+      transition: all 0.12s;
+    }
+
+    .queue-item:hover .queue-del-btn {
+      opacity: 1;
+    }
+
+    .queue-del-btn:hover {
+      background: var(--danger-soft);
+      color: #f87171;
+    }
+
+    /* 中央編輯畫布區 */
+    .center-stage {
+      background: var(--bg-app);
+      position: relative;
+    }
+
+    .center-toolbar {
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tool-cluster {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .canvas-viewport {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+      min-height: 380px;
+      background-color: #090d16;
+      background-image:
+        radial-gradient(#1e293b 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    #sourceCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: var(--shadow-lg);
+      border-radius: 4px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .center-footer-hint {
+      padding: 6px 14px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-color);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--bg-surface);
+      border: 1px solid #475569;
+      border-radius: 4px;
+      color: var(--text-secondary);
+    }
+
+    /* 拖放上傳覆蓋區 */
+    .dropzone-overlay {
+      position: absolute;
+      inset: 20px;
+      background: rgba(17, 24, 39, 0.94);
+      border: 2px dashed #475569;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      z-index: 20;
+    }
+
+    .dropzone-overlay:hover,
+    .dropzone-overlay.drag-over {
+      border-color: var(--primary);
+      background: rgba(30, 27, 75, 0.92);
+    }
+
+    .dropzone-overlay.hidden {
+      display: none;
+    }
+
+    /* 拖曳檔案進入工作視窗的全域提示 */
+    .drag-banner {
+      position: fixed;
+      inset: 12px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 3px dashed var(--accent);
+      border-radius: var(--radius-lg);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .drag-banner.active {
+      display: flex;
+    }
+
+    /* 局部放大鏡 */
+    .loupe-box {
+      position: absolute;
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+      overflow: hidden;
+      pointer-events: none;
+      display: none;
+      z-index: 40;
+      background: #020617;
+    }
+
+    .loupe-box.visible {
+      display: block;
+    }
+
+    .loupe-label {
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    /* 右側預覽與控制面板 */
+    .right-block {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .right-block-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preview-box {
+      width: 100%;
+      height: 195px;
+      background-color: #090d16;
+      background-image:
+        linear-gradient(45deg, #161e2e 25%, transparent 25%),
+        linear-gradient(-45deg, #161e2e 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #161e2e 75%),
+        linear-gradient(-45deg, transparent 75%, #161e2e 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    #previewCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 3px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .ratio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .custom-ratio-row {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .custom-ratio-row.visible {
+      display: flex;
+    }
+
+    .num-input,
+    .text-input,
+    .select-input {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .num-input:focus,
+    .text-input:focus,
+    .select-input:focus {
+      border-color: var(--primary);
+    }
+
+    .num-input {
+      width: 68px;
+      text-align: center;
+    }
+
+    .text-input {
+      width: 100%;
+    }
+
+    .select-input {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .filter-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      min-width: 44px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 11.5px;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .export-full {
+      grid-column: 1 / -1;
+    }
+
+    /* 進度遮罩 Modal（批次產生 ZIP 或 PDF 時顯示） */
+    .progress-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+    }
+
+    .progress-modal.active {
+      display: flex;
+    }
+
+    .progress-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px 26px;
+      width: 360px;
+      max-width: 92vw;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-surface);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.15s ease;
+    }
+
+    /* 提示訊息 Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全域拖放提示遮罩 -->
+  <div class="drag-banner" id="globalDragBanner">
+    <div style="font-size: 46px;">📥</div>
+    <div style="font-size: 18px; font-weight: 700; color: #f8fafc;">放開滑鼠以批次匯入所有照片或資料夾</div>
+    <div style="font-size: 13px; color: #94a3b8;">系統將自動為每張證件進行邊緣偵測並加入左側佇列</div>
+  </div>
+
+  <!-- 頂部功能列 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🪪</div>
+      <div class="brand-title">
+        <h1>證件與文件批次透視拉正工作台</h1>
+        <p>支援多張批次匯入、自動抓邊、四角放大鏡微調、一鍵打包 ZIP 與多頁 PDF</p>
+      </div>
+    </div>
+
+    <div class="security-badge" title="所有影像演算法、ZIP 壓縮與 PDF 生成皆在瀏覽器本機執行，零網路連線">
+      <span>🔒 100% 本機離線運算・個資絕不上傳</span>
+    </div>
+
+    <div class="top-actions">
+      <input type="file" id="fileInputMultiple" accept="image/*" multiple hidden />
+      <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+      <button class="btn btn-primary" id="btnAddFiles">📂 批次選取照片 (多選)</button>
+      <button class="btn" id="btnAddFolder" title="一次匯入整個資料夾內的所有照片">📁 匯入資料夾</button>
+      <button class="btn" id="btnPasteClipboard" title="也可直接按 Ctrl+V 連續貼上多張照片">📋 貼上圖片 (Ctrl+V)</button>
+    </div>
+  </header>
+
+  <!-- 三欄式主工作區 -->
+  <main class="workbench">
+
+    <!-- 左側欄位：批次佇列管理 -->
+    <aside class="sidebar-left">
+      <div class="section-header">
+        <div class="section-title">
+          <span>📑 批次佇列清單</span>
+          <span class="badge-count" id="queueCountBadge">0 張</span>
+        </div>
+        <button class="btn btn-xs btn-danger-ghost" id="btnClearAll" disabled title="清空所有已匯入的照片">清空全部</button>
+      </div>
+
+      <div class="queue-nav-bar">
+        <button class="btn btn-xs" id="btnPrevItem" disabled title="上一張 (PageUp / Alt+←)">◀ 上一張</button>
+        <span style="font-size: 11.5px; color: var(--text-muted);" id="queuePosText">0 / 0</span>
+        <button class="btn btn-xs" id="btnNextItem" disabled title="下一張 (PageDown / Alt+→)">下一張 ▶</button>
+      </div>
+
+      <div class="queue-list" id="queueList">
+        <div class="queue-empty" id="queueEmptyState">
+          <div style="font-size: 30px;">🗂️</div>
+          <div>尚未匯入任何照片</div>
+          <div style="font-size: 11px; line-height: 1.5;">可一次多選照片、拖曳整個資料夾，或按 Ctrl+V 連續貼上</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中央欄位：原始照片與四點透視校正畫布 -->
+    <section class="center-stage">
+      <div class="center-toolbar">
+        <div class="tool-cluster">
+          <button class="btn btn-sm" id="btnAutoDetect" disabled title="重新執行自動邊緣偵測">✨ 重新偵測</button>
+          <button class="btn btn-sm" id="btnDetectMode" disabled title="切換不同靈敏度以應對淺色桌面或複雜背景">🎛️ 模式：綜合增強</button>
+          <button class="btn btn-sm" id="btnFullCorners" disabled title="將四個角點重設至圖片最外圍">⛶ 全圖四角</button>
+        </div>
+
+        <div class="tool-cluster">
+          <button class="btn btn-sm" id="btnRotateLeft" disabled title="逆時針旋轉 90°">↺ 左轉 90°</button>
+          <button class="btn btn-sm" id="btnRotateRight" disabled title="順時針旋轉 90°">↻ 右轉 90°</button>
+          <button class="btn btn-sm btn-primary" id="btnSyncAllSettings" disabled title="將目前這張的比例模式、影像增強與壓縮品質同步套用到佇列中的所有照片">🔄 套用設定至全部</button>
+        </div>
+      </div>
+
+      <div class="canvas-viewport" id="sourceViewport">
+        <!-- 初始空白拖放引導區 -->
+        <div class="dropzone-overlay" id="dropzone">
+          <div style="font-size: 46px; margin-bottom: 10px;">🪪</div>
+          <div style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">拖曳多張照片 / 資料夾至此，或點擊批次選取</div>
+          <div style="font-size: 12.5px; color: var(--text-muted); max-width: 380px;">
+            支援 JPG、PNG、WebP。可連續按 <span class="kbd">Ctrl</span> + <span class="kbd">V</span> 貼上多張截圖或翻拍照片，系統會自動排隊並抓邊。
+          </div>
+        </div>
+
+        <canvas id="sourceCanvas"></canvas>
+
+        <!-- 3.2 倍十字準星局部放大鏡 -->
+        <div class="loupe-box" id="loupeBox">
+          <canvas id="loupeCanvas" width="152" height="152"></canvas>
+          <div class="loupe-label" id="loupeLabel">左上角</div>
+        </div>
+      </div>
+
+      <div class="center-footer-hint">
+        <span>💡 拖曳四個彩色角點對齊邊緣；選取角點後可用方向鍵 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 進行 1px 微調</span>
+        <span>切換照片：<span class="kbd">PageUp</span> / <span class="kbd">PageDown</span> 或 <span class="kbd">Alt</span> + <span class="kbd">←</span>/<span class="kbd">→</span></span>
+      </div>
+    </section>
+
+    <!-- 右側欄位：即時預覽、參數調整與批次匯出面板 -->
+    <aside class="sidebar-right">
+      <!-- 1. 即時拉正預覽 -->
+      <div class="right-block">
+        <div class="right-block-title">
+          <span>👁️ 即時透視拉正預覽</span>
+          <span style="color: var(--accent); font-weight: 600;" id="previewDimLabel">-- × -- px</span>
+        </div>
+        <div class="preview-box">
+          <canvas id="previewCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 2. 比例鎖定設定 -->
+      <div class="right-block">
+        <div class="right-block-title">
+          <span>📏 輸出比例鎖定</span>
+        </div>
+        <div class="ratio-grid">
+          <button class="btn btn-xs ratio-btn active" data-ratio="id-landscape" disabled>🪪 身分證橫式 (85.6:54)</button>
+          <button class="btn btn-xs ratio-btn" data-ratio="id-portrait" disabled>🪪 身分證直式 (54:85.6)</button>
+          <button class="btn btn-xs ratio-btn" data-ratio="a4-portrait" disabled>📄 A4 直式 (210:297)</button>
+          <button class="btn btn-xs ratio-btn" data-ratio="a4-landscape" disabled>📄 A4 橫式 (297:210)</button>
+          <button class="btn btn-xs ratio-btn" data-ratio="auto" disabled>🪄 依四點自動比例</button>
+          <button class="btn btn-xs ratio-btn" data-ratio="custom" disabled>⚙️ 自訂寬高比</button>
+        </div>
+        <div class="custom-ratio-row" id="customRatioRow">
+          <span style="font-size: 11.5px; color: var(--text-muted);">寬 : 高 =</span>
+          <input type="number" class="num-input" id="customRatioW" value="85.6" step="0.1" min="1" />
+          <span>:</span>
+          <input type="number" class="num-input" id="customRatioH" value="54" step="0.1" min="1" />
+        </div>
+      </div>
+
+      <!-- 3. 影像增強與檔案大小壓縮 -->
+      <div class="right-block">
+        <div class="right-block-title">
+          <span>🎨 影像增強與檔案大小控制</span>
+        </div>
+        <div class="filter-pills">
+          <button class="btn btn-xs filter-btn active" data-filter="original" disabled>🖼️ 原始色彩</button>
+          <button class="btn btn-xs filter-btn" data-filter="whiten" disabled>✨ 文件增白去陰影</button>
+          <button class="btn btn-xs filter-btn" data-filter="bw" disabled>🖤 高對比黑白掃描</button>
+          <button class="btn btn-xs filter-btn" data-filter="sharpen" disabled>🔍 自動文字銳化</button>
+        </div>
+
+        <div class="slider-row">
+          <span>解析度</span>
+          <select id="resolutionSelect" class="select-input" style="flex: 1;" disabled>
+            <option value="original">原始高畫質解析度</option>
+            <option value="1400" selected>標準清晰版 (長邊 1400px)</option>
+            <option value="1000">行政上傳版 (長邊 1000px)</option>
+            <option value="800">輕量壓縮版 (長邊 800px)</option>
+          </select>
+        </div>
+
+        <div class="slider-row">
+          <span>JPG 品質</span>
+          <input type="range" id="qualityRange" min="30" max="100" value="88" disabled />
+          <span class="slider-val" id="qualityVal">88%</span>
+        </div>
+
+        <div class="slider-row" style="background: var(--bg-surface); padding: 5px 8px; border-radius: 6px;">
+          <span style="color: var(--text-muted);">預估單張檔案大小：</span>
+          <span style="font-weight: 700; color: #34d399;" id="estimatedSizeText">-- KB</span>
+        </div>
+      </div>
+
+      <!-- 4. 單張與批次匯出中心 -->
+      <div class="right-block" style="border-bottom: none;">
+        <div class="right-block-title">
+          <span>💾 單張與批次匯出</span>
+        </div>
+
+        <div class="slider-row">
+          <span style="white-space: nowrap;">命名規則</span>
+          <select id="namingRuleSelect" class="select-input" disabled>
+            <option value="orig_suffix">原檔名_已校正</option>
+            <option value="prefix_seq">自訂前綴 + 流水號 (如 證件_001)</option>
+          </select>
+        </div>
+
+        <div class="slider-row" id="customPrefixRow" style="display: none;">
+          <span style="white-space: nowrap;">前綴名稱</span>
+          <input type="text" class="text-input" id="customPrefixInput" value="證件" placeholder="例如：客戶身分證" />
+        </div>
+
+        <!-- 單張匯出按鈕 -->
+        <div class="export-grid">
+          <button class="btn btn-sm" id="btnCopySingle" disabled title="複製目前這張拉正後的圖片到剪貼簿">📋 複製目前圖片</button>
+          <button class="btn btn-sm btn-primary" id="btnDownloadSingle" disabled>⬇️ 下載目前這張</button>
+        </div>
+
+        <div style="height: 1px; background: var(--border-color); margin: 2px 0;"></div>
+
+        <!-- 批次全部匯出按鈕 -->
+        <div class="export-grid">
+          <button class="btn btn-sm btn-success export-full" id="btnBatchZip" disabled title="使用純原生 JS 將所有拉正後的照片打包成單一 ZIP 檔下載">
+            📦 批次打包下載 ZIP 壓縮檔 (<span id="zipCountText">0</span> 張)
+          </button>
+          <button class="btn btn-sm btn-primary export-full" id="btnBatchPdf" disabled title="使用純原生 JS 將全部照片合併為單一多頁 PDF 檔">
+            📑 批次合併匯出單一 PDF
+          </button>
+          <select id="pdfPageModeSelect" class="select-input export-full" disabled title="選擇 PDF 頁面排版方式">
+            <option value="a4">PDF 排版：統一置中於標準 A4 頁面（適合列印與歸檔）</option>
+            <option value="fit">PDF 排版：依每張證件原始拉正比例滿版頁面</option>
+          </select>
+          <button class="btn btn-sm export-full" id="btnBatchDirectDownload" disabled title="依序觸發瀏覽器下載每張獨立 JPG 檔案">
+            ⬇️ 逐張批次下載全部 JPG
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- 批次處理進度視窗 -->
+  <div class="progress-modal" id="progressModal">
+    <div class="progress-card">
+      <div style="font-size: 32px;">⚙️</div>
+      <div style="font-size: 15px; font-weight: 700;" id="progressTitle">正在批次處理並封裝檔案...</div>
+      <div style="font-size: 12.5px; color: var(--text-muted);" id="progressSub">準備中 (0 / 0)</div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 狀態提示 Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 證件與文件批次透視拉正工作台 - 100% 純原生 JavaScript 離線實作
+     * 核心模組：
+     * 1. BatchQueueManager：批次佇列狀態管理、背景自動偵測、縮圖生成、無損切換
+     * 2. VisionDetector：三模式邊緣偵測（綜合增強 / 亮度對比 / 色彩飽和度）+ 凸包四邊形擬合
+     * 3. HomographyEngine：8x8 高斯消去求解單應性矩陣 + 雙線性插值 + 4種掃描濾鏡
+     * 4. NativeZipBuilder：純原生 JS 實作標準 ZIP 格式打包器（含 CRC32 校驗表）
+     * 5. NativePdfBuilder：純原生 JS 實作標準 PDF 1.4 多頁文件生成器（直接嵌入 JPEG DCTDecode）
+     * ==========================================================================
+     */
+    (function () {
+      'use strict';
+
+      // ========================================================================
+      // 0. DOM 參照與全域狀態
+      // ========================================================================
+      const fileInputMultiple = document.getElementById('fileInputMultiple');
+      const folderInput = document.getElementById('folderInput');
+      const btnAddFiles = document.getElementById('btnAddFiles');
+      const btnAddFolder = document.getElementById('btnAddFolder');
+      const btnPasteClipboard = document.getElementById('btnPasteClipboard');
+      const globalDragBanner = document.getElementById('globalDragBanner');
+
+      // 左側佇列 DOM
+      const queueCountBadge = document.getElementById('queueCountBadge');
+      const btnClearAll = document.getElementById('btnClearAll');
+      const btnPrevItem = document.getElementById('btnPrevItem');
+      const btnNextItem = document.getElementById('btnNextItem');
+      const queuePosText = document.getElementById('queuePosText');
+      const queueListEl = document.getElementById('queueList');
+      const queueEmptyState = document.getElementById('queueEmptyState');
+
+      // 中央畫布 DOM
+      const btnAutoDetect = document.getElementById('btnAutoDetect');
+      const btnDetectMode = document.getElementById('btnDetectMode');
+      const btnFullCorners = document.getElementById('btnFullCorners');
+      const btnRotateLeft = document.getElementById('btnRotateLeft');
+      const btnRotateRight = document.getElementById('btnRotateRight');
+      const btnSyncAllSettings = document.getElementById('btnSyncAllSettings');
+      const sourceViewport = document.getElementById('sourceViewport');
+      const dropzone = document.getElementById('dropzone');
+      const sourceCanvas = document.getElementById('sourceCanvas');
+      const sourceCtx = sourceCanvas.getContext('2d');
+      const loupeBox = document.getElementById('loupeBox');
+      const loupeCanvas = document.getElementById('loupeCanvas');
+      const loupeCtx = loupeCanvas.getContext('2d');
+      const loupeLabel = document.getElementById('loupeLabel');
+
+      // 右側預覽與設定 DOM
+      const previewDimLabel = document.getElementById('previewDimLabel');
+      const previewCanvas = document.getElementById('previewCanvas');
+      const ratioBtns = document.querySelectorAll('.ratio-btn');
+      const customRatioRow = document.getElementById('customRatioRow');
+      const customRatioW = document.getElementById('customRatioW');
+      const customRatioH = document.getElementById('customRatioH');
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const resolutionSelect = document.getElementById('resolutionSelect');
+      const qualityRange = document.getElementById('qualityRange');
+      const qualityVal = document.getElementById('qualityVal');
+      const estimatedSizeText = document.getElementById('estimatedSizeText');
+      const namingRuleSelect = document.getElementById('namingRuleSelect');
+      const customPrefixRow = document.getElementById('customPrefixRow');
+      const customPrefixInput = document.getElementById('customPrefixInput');
+      const btnCopySingle = document.getElementById('btnCopySingle');
+      const btnDownloadSingle = document.getElementById('btnDownloadSingle');
+      const btnBatchZip = document.getElementById('btnBatchZip');
+      const zipCountText = document.getElementById('zipCountText');
+      const btnBatchPdf = document.getElementById('btnBatchPdf');
+      const pdfPageModeSelect = document.getElementById('pdfPageModeSelect');
+      const btnBatchDirectDownload = document.getElementById('btnBatchDirectDownload');
+
+      // 進度視窗與 Toast
+      const progressModal = document.getElementById('progressModal');
+      const progressTitle = document.getElementById('progressTitle');
+      const progressSub = document.getElementById('progressSub');
+      const progressBarFill = document.getElementById('progressBarFill');
+      const toastEl = document.getElementById('toast');
+
+      const CORNER_NAMES = ['左上', '右上', '右下', '左下'];
+      const CORNER_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#38bdf8'];
+      const DETECT_MODE_LABELS = ['綜合增強', '亮度對比', '色彩飽和度'];
+
+      /**
+       * 全域工作台狀態
+       * items: Array<{
+       *   id: string,
+       *   baseName: string,
+       *   origCanvas: HTMLCanvasElement,
+       *   width: number,
+       *   height: number,
+       *   thumbUrl: string,
+       *   corners: Array<{x, y}>,
+       *   detectMode: number,
+       *   ratioMode: string,
+       *   customW: number,
+       *   customH: number,
+       *   filterMode: string, // 'original' | 'whiten' | 'bw' | 'sharpen'
+       *   resolution: string,
+       *   quality: number,
+       *   status: 'auto' | 'edited' | 'exported'
+       * }>
+       */
+      const appState = {
+        items: [],
+        activeIndex: -1,
+        displayScale: 1,
+        activeCornerIdx: -1,
+        selectedCornerIdx: 0,
+        isDragging: false,
+        renderScheduled: false,
+        estimateTimer: null
+      };
+
+      function getCurrentItem() {
+        if (appState.activeIndex < 0 || appState.activeIndex >= appState.items.length) {
+          return null;
+        }
+        return appState.items[appState.activeIndex];
+      }
+
+      // Toast 提示工具
+      let toastTimer = null;
+      function showToast(msg, duration = 2600) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+      }
+
+      // ========================================================================
+      // 1. 批次匯入、佇列渲染與切換管理
+      // ========================================================================
+      async function importImageFiles(fileList) {
+        const files = Array.from(fileList).filter(f => f && f.type && f.type.startsWith('image/'));
+        if (files.length === 0) {
+          showToast('⚠️ 未偵測到有效的圖片檔案（支援 JPG / PNG / WebP）');
+          return;
+        }
+
+        // 依檔名自然排序，方便處理正面/反面或連續編號文件
+        files.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }));
+
+        const isBatch = files.length > 1;
+        if (isBatch) {
+          showProgress('正在批次匯入並自動偵測證件邊緣...', `準備處理 0 / ${files.length} 張`, 5);
+        }
+
+        const wasEmpty = appState.items.length === 0;
+        let importedCount = 0;
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          if (isBatch) {
+            updateProgress(
+              `正在自動抓邊：${file.name} (${i + 1} / ${files.length})`,
+              Math.round(((i + 0.5) / files.length) * 100)
+            );
+            // 讓出主執行緒避免畫面凍結
+            await new Promise(r => setTimeout(r, 12));
+          }
+
+          try {
+            const item = await createItemFromFile(file);
+            appState.items.push(item);
+            importedCount++;
+          } catch (err) {
+            console.error('匯入失敗:', file.name, err);
+          }
+        }
+
+        if (isBatch) {
+          hideProgress();
+        }
+
+        if (importedCount > 0) {
+          updateControlAvailability();
+          if (wasEmpty) {
+            selectQueueItem(0);
+          } else {
+            // 若原本已有圖片，切換到剛匯入的第一張新圖片
+            selectQueueItem(appState.items.length - importedCount);
+          }
+          renderQueueList();
+          showToast(`✅ 成功匯入 ${importedCount} 張照片並完成自動偵測`);
+        }
+      }
+
+      function createItemFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const rawW = img.naturalWidth || img.width;
+              const rawH = img.naturalHeight || img.height;
+              if (!rawW || !rawH) return reject(new Error('無效圖片尺寸'));
+
+              // 內部畫布最大長邊限制 3200px，保留高畫質同時維持順暢度
+              const MAX_DIM = 3200;
+              let w = rawW;
+              let h = rawH;
+              if (Math.max(rawW, rawH) > MAX_DIM) {
+                const s = MAX_DIM / Math.max(rawW, rawH);
+                w = Math.round(rawW * s);
+                h = Math.round(rawH * s);
+              }
+
+              const origCanvas = document.createElement('canvas');
+              origCanvas.width = w;
+              origCanvas.height = h;
+              origCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+              // 生成左側列表縮圖
+              const thumbUrl = createThumbnailDataUrl(origCanvas, 120, 90);
+
+              // 自動執行綜合增強模式邊緣偵測
+              const detected = detectDocumentQuad(origCanvas, 0);
+              const corners = (detected && detected.length === 4)
+                ? sortCorners(detected)
+                : getInsetCorners(w, h);
+
+              // 繼承目前選擇的預設比例與濾鏡（若已有開啟其他張）
+              const template = getCurrentItem();
+
+              resolve({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                baseName: (file.name || '證件照片').replace(/\.[^/.]+$/, ''),
+                origCanvas,
+                width: w,
+                height: h,
+                thumbUrl,
+                corners,
+                detectMode: 0,
+                ratioMode: template ? template.ratioMode : 'id-landscape',
+                customW: template ? template.customW : 85.6,
+                customH: template ? template.customH : 54,
+                filterMode: template ? template.filterMode : 'original',
+                resolution: template ? template.resolution : '1400',
+                quality: template ? template.quality : 88,
+                status: 'auto'
+              });
+            };
+            img.onerror = () => reject(new Error('圖片解碼失敗'));
+            img.src = e.target.result;
+          };
+          reader.onerror = () => reject(new Error('讀取檔案失敗'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function createThumbnailDataUrl(srcCanvas, maxW, maxH) {
+        const s = Math.min(maxW / srcCanvas.width, maxH / srcCanvas.height, 1);
+        const tw = Math.max(20, Math.round(srcCanvas.width * s));
+        const th = Math.max(20, Math.round(srcCanvas.height * s));
+        const c = document.createElement('canvas');
+        c.width = tw;
+        c.height = th;
+        c.getContext('2d').drawImage(srcCanvas, 0, 0, tw, th);
+        return c.toDataURL('image/jpeg', 0.72);
+      }
+
+      function getInsetCorners(w, h) {
+        const px = Math.round(w * 0.08);
+        const py = Math.round(h * 0.08);
+        return [
+          { x: px, y: py },
+          { x: w - px, y: py },
+          { x: w - px, y: h - py },
+          { x: px, y: h - py }
+        ];
+      }
+
+      function selectQueueItem(index) {
+        if (index < 0 || index >= appState.items.length) return;
+        appState.activeIndex = index;
+        appState.selectedCornerIdx = 0;
+        appState.activeCornerIdx = -1;
+
+        const item = getCurrentItem();
+        dropzone.classList.add('hidden');
+
+        // 同步右側與頂部控制項狀態至當前照片
+        syncUIFromItem(item);
+        renderQueueList();
+        fitSourceCanvas();
+        schedulePreviewRender(true);
+      }
+
+      function syncUIFromItem(item) {
+        if (!item) return;
+        btnDetectMode.textContent = `🎛️ 模式：${DETECT_MODE_LABELS[item.detectMode]}`;
+
+        ratioBtns.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.ratio === item.ratioMode);
+        });
+        customRatioRow.classList.toggle('visible', item.ratioMode === 'custom');
+        customRatioW.value = item.customW;
+        customRatioH.value = item.customH;
+
+        filterBtns.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.filter === item.filterMode);
+        });
+
+        resolutionSelect.value = item.resolution;
+        qualityRange.value = item.quality;
+        qualityVal.textContent = `${item.quality}%`;
+      }
+
+      function renderQueueList() {
+        const total = appState.items.length;
+        queueCountBadge.textContent = `${total} 張`;
+        zipCountText.textContent = `${total}`;
+        queuePosText.textContent = total > 0 ? `${appState.activeIndex + 1} / ${total}` : '0 / 0';
+
+        btnPrevItem.disabled = appState.activeIndex <= 0;
+        btnNextItem.disabled = appState.activeIndex < 0 || appState.activeIndex >= total - 1;
+        btnClearAll.disabled = total === 0;
+
+        // 清除舊項目（保留空狀態提示節點）
+        Array.from(queueListEl.children).forEach(child => {
+          if (child !== queueEmptyState) child.remove();
+        });
+
+        if (total === 0) {
+          queueEmptyState.style.display = 'flex';
+          return;
+        }
+        queueEmptyState.style.display = 'none';
+
+        appState.items.forEach((item, idx) => {
+          const el = document.createElement('div');
+          el.className = `queue-item ${idx === appState.activeIndex ? 'active' : ''}`;
+
+          let statusLabel = '自動偵測';
+          let statusClass = 'status-auto';
+          if (item.status === 'edited') {
+            statusLabel = '已微調';
+            statusClass = 'status-edited';
+          } else if (item.status === 'exported') {
+            statusLabel = '已匯出';
+            statusClass = 'status-exported';
+          }
+
+          el.innerHTML = `
+            <div class="queue-index">${String(idx + 1).padStart(2, '0')}</div>
+            <div class="queue-thumb-wrap">
+              <img src="${item.thumbUrl}" alt="" />
+            </div>
+            <div class="queue-meta">
+              <div class="queue-name" title="${escapeHtml(item.baseName)}">${escapeHtml(item.baseName)}</div>
+              <div class="queue-status-row">
+                <span class="status-tag ${statusClass}">${statusLabel}</span>
+                <span style="font-size: 10.5px; color: var(--text-muted);">${item.width}×${item.height}</span>
+              </div>
+            </div>
+            <button class="queue-del-btn" title="從佇列移除此張">✕</button>
+          `;
+
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('.queue-del-btn')) return;
+            selectQueueItem(idx);
+          });
+
+          el.querySelector('.queue-del-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeQueueItem(idx);
+          });
+
+          queueListEl.appendChild(el);
+        });
+
+        // 自動捲動讓當前項目保持在可視範圍
+        const activeEl = queueListEl.querySelector('.queue-item.active');
+        if (activeEl) {
+          activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
+
+      function removeQueueItem(index) {
+        if (index < 0 || index >= appState.items.length) return;
+        appState.items.splice(index, 1);
+
+        if (appState.items.length === 0) {
+          appState.activeIndex = -1;
+          dropzone.classList.remove('hidden');
+          sourceCtx.clearRect(0, 0, sourceCanvas.width, sourceCanvas.height);
+          const pCtx = previewCanvas.getContext('2d');
+          pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+          previewDimLabel.textContent = '-- × -- px';
+          estimatedSizeText.textContent = '-- KB';
+          updateControlAvailability();
+          renderQueueList();
+          return;
+        }
+
+        const nextIdx = Math.min(index, appState.items.length - 1);
+        updateControlAvailability();
+        selectQueueItem(nextIdx);
+      }
+
+      function clearAllItems() {
+        appState.items = [];
+        appState.activeIndex = -1;
+        dropzone.classList.remove('hidden');
+        sourceCtx.clearRect(0, 0, sourceCanvas.width, sourceCanvas.height);
+        const pCtx = previewCanvas.getContext('2d');
+        pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        previewDimLabel.textContent = '-- × -- px';
+        estimatedSizeText.textContent = '-- KB';
+        updateControlAvailability();
+        renderQueueList();
+        showToast('已清空所有佇列照片');
+      }
+
+      function updateControlAvailability() {
+        const hasItems = appState.items.length > 0;
+        const controls = [
+          btnAutoDetect, btnDetectMode, btnFullCorners,
+          btnRotateLeft, btnRotateRight, btnSyncAllSettings,
+          resolutionSelect, qualityRange, namingRuleSelect,
+          btnCopySingle, btnDownloadSingle,
+          btnBatchZip, btnBatchPdf, pdfPageModeSelect, btnBatchDirectDownload
+        ];
+        controls.forEach(el => { el.disabled = !hasItems; });
+        ratioBtns.forEach(btn => { btn.disabled = !hasItems; });
+        filterBtns.forEach(btn => { btn.disabled = !hasItems; });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      // ========================================================================
+      // 2. 純原生 JS 電腦視覺：三模式證件四邊形自動偵測演算法
+      // ========================================================================
+      function detectDocumentQuad(srcCanvas, mode = 0) {
+        const MAX_ANALYSIS = 360;
+        const scale = Math.min(1, MAX_ANALYSIS / Math.max(srcCanvas.width, srcCanvas.height));
+        const w = Math.max(40, Math.round(srcCanvas.width * scale));
+        const h = Math.max(40, Math.round(srcCanvas.height * scale));
+
+        const workCanvas = document.createElement('canvas');
+        workCanvas.width = w;
+        workCanvas.height = h;
+        const ctx = workCanvas.getContext('2d');
+        ctx.drawImage(srcCanvas, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h).data;
+
+        const gray = new Float32Array(w * h);
+        for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+          const r = imgData[i];
+          const g = imgData[i + 1];
+          const b = imgData[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+
+          if (mode === 0) {
+            // 模式 0：綜合增強（亮度 + 色度混合）
+            gray[p] = lum * 0.78 + chroma * 0.75;
+          } else if (mode === 1) {
+            // 模式 1：純亮度對比（適合深色桌面上的白色紙張/身分證）
+            gray[p] = lum;
+          } else {
+            // 模式 2：色彩飽和度強化（適合淺色桌面上的彩色證件/健保卡）
+            gray[p] = lum * 0.45 + chroma * 1.65;
+          }
+        }
+
+        const blurred = gaussianBlur5x5(gray, w, h);
+
+        // Sobel 梯度幅值
+        const grad = new Float32Array(w * h);
+        let maxGrad = 0;
+        let sumGrad = 0;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            const gx =
+              -blurred[(y - 1) * w + (x - 1)] + blurred[(y - 1) * w + (x + 1)]
+              - 2 * blurred[y * w + (x - 1)] + 2 * blurred[y * w + (x + 1)]
+              - blurred[(y + 1) * w + (x - 1)] + blurred[(y + 1) * w + (x + 1)];
+            const gy =
+              -blurred[(y - 1) * w + (x - 1)] - 2 * blurred[(y - 1) * w + x] - blurred[(y - 1) * w + (x + 1)]
+              + blurred[(y + 1) * w + (x - 1)] + 2 * blurred[(y + 1) * w + x] + blurred[(y + 1) * w + (x + 1)];
+            const mag = Math.hypot(gx, gy);
+            grad[idx] = mag;
+            if (mag > maxGrad) maxGrad = mag;
+            sumGrad += mag;
+          }
+        }
+
+        const meanGrad = sumGrad / (w * h);
+        const multipliers = [1.25, 1.65, 2.15, 2.7];
+        let bestQuad = null;
+        let bestScore = -1;
+        const imgArea = w * h;
+
+        for (const mult of multipliers) {
+          const thresh = Math.max(16, Math.min(maxGrad * 0.65, meanGrad * mult));
+          const binary = new Uint8Array(w * h);
+          for (let i = 0; i < w * h; i++) {
+            binary[i] = grad[i] >= thresh ? 1 : 0;
+          }
+
+          const dilated = dilate3x3(binary, w, h);
+          const candidate = findBestQuadFromEdges(dilated, w, h, imgArea);
+          if (candidate && candidate.score > bestScore) {
+            bestScore = candidate.score;
+            bestQuad = candidate.points;
+          }
+        }
+
+        if (!bestQuad) return null;
+
+        return bestQuad.map(pt => ({
+          x: Math.max(0, Math.min(srcCanvas.width, Math.round(pt.x / scale))),
+          y: Math.max(0, Math.min(srcCanvas.height, Math.round(pt.y / scale)))
+        }));
+      }
+
+      function gaussianBlur5x5(src, w, h) {
+        const kernel = [
+          1, 4, 6, 4, 1,
+          4, 16, 24, 16, 4,
+          6, 24, 36, 24, 6,
+          4, 16, 24, 16, 4,
+          1, 4, 6, 4, 1
+        ];
+        const dst = new Float32Array(w * h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            let sum = 0;
+            let kSum = 0;
+            for (let ky = -2; ky <= 2; ky++) {
+              const py = y + ky;
+              if (py < 0 || py >= h) continue;
+              for (let kx = -2; kx <= 2; kx++) {
+                const px = x + kx;
+                if (px < 0 || px >= w) continue;
+                const weight = kernel[(ky + 2) * 5 + (kx + 2)];
+                sum += src[py * w + px] * weight;
+                kSum += weight;
+              }
+            }
+            dst[y * w + x] = sum / kSum;
+          }
+        }
+        return dst;
+      }
+
+      function dilate3x3(src, w, h) {
+        const dst = new Uint8Array(w * h);
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            if (
+              src[idx] ||
+              src[idx - 1] || src[idx + 1] ||
+              src[idx - w] || src[idx + w] ||
+              src[idx - w - 1] || src[idx - w + 1] ||
+              src[idx + w - 1] || src[idx + w + 1]
+            ) {
+              dst[idx] = 1;
+            }
+          }
+        }
+        return dst;
+      }
+
+      function findBestQuadFromEdges(binary, w, h, imgArea) {
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let bestResult = null;
+        let bestScore = -1;
+
+        for (let y = 2; y < h - 2; y++) {
+          for (let x = 2; x < w - 2; x++) {
+            const startIdx = y * w + x;
+            if (!binary[startIdx] || visited[startIdx]) continue;
+
+            let head = 0;
+            let tail = 0;
+            queue[tail++] = startIdx;
+            visited[startIdx] = 1;
+
+            const pts = [];
+            let minX = w, maxX = 0, minY = h, maxY = 0;
+
+            while (head < tail) {
+              const curr = queue[head++];
+              const cx = curr % w;
+              const cy = (curr - cx) / w;
+              pts.push({ x: cx, y: cy });
+
+              if (cx < minX) minX = cx;
+              if (cx > maxX) maxX = cx;
+              if (cy < minY) minY = cy;
+              if (cy > maxY) maxY = cy;
+
+              for (let dy = -1; dy <= 1; dy++) {
+                const ny = cy + dy;
+                if (ny <= 1 || ny >= h - 2) continue;
+                for (let dx = -1; dx <= 1; dx++) {
+                  const nx = cx + dx;
+                  if (nx <= 1 || nx >= w - 2) continue;
+                  const nIdx = ny * w + nx;
+                  if (binary[nIdx] && !visited[nIdx]) {
+                    visited[nIdx] = 1;
+                    queue[tail++] = nIdx;
+                  }
+                }
+              }
+            }
+
+            const bboxArea = (maxX - minX) * (maxY - minY);
+            if (pts.length < 42 || bboxArea < imgArea * 0.08 || bboxArea > imgArea * 0.96) {
+              continue;
+            }
+
+            const hull = computeConvexHull(pts);
+            if (hull.length < 4) continue;
+
+            const quad = fitQuadToHull(hull);
+            if (!quad || quad.length !== 4) continue;
+
+            const area = polygonArea(quad);
+            const areaRatio = area / imgArea;
+            if (areaRatio < 0.08 || areaRatio > 0.95) continue;
+            if (!isValidDocumentQuad(quad)) continue;
+
+            const fitRatio = measureEdgeFit(pts, quad);
+            const score = areaRatio * 0.45 + fitRatio * 0.55;
+
+            if (score > bestScore && fitRatio > 0.46) {
+              bestScore = score;
+              bestResult = { points: quad, score };
+            }
+          }
+        }
+        return bestResult;
+      }
+
+      function computeConvexHull(points) {
+        const pts = points.slice().sort((a, b) => a.x === b.x ? a.y - b.y : a.x - b.x);
+        const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+        const lower = [];
+        for (const p of pts) {
+          while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+            lower.pop();
+          }
+          lower.push(p);
+        }
+
+        const upper = [];
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const p = pts[i];
+          while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+            upper.pop();
+          }
+          upper.push(p);
+        }
+
+        upper.pop();
+        lower.pop();
+        return lower.concat(upper);
+      }
+
+      function fitQuadToHull(hull) {
+        let poly = hull.slice();
+        while (poly.length > 4) {
+          let minLoss = Infinity;
+          let removeIdx = 0;
+          const n = poly.length;
+          for (let i = 0; i < n; i++) {
+            const prev = poly[(i - 1 + n) % n];
+            const curr = poly[i];
+            const next = poly[(i + 1) % n];
+            const triArea = Math.abs(
+              (prev.x * (curr.y - next.y) + curr.x * (next.y - prev.y) + next.x * (prev.y - curr.y)) / 2
+            );
+            if (triArea < minLoss) {
+              minLoss = triArea;
+              removeIdx = i;
+            }
+          }
+          poly.splice(removeIdx, 1);
+        }
+        return poly.length === 4 ? poly : null;
+      }
+
+      function polygonArea(pts) {
+        let area = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const j = (i + 1) % pts.length;
+          area += pts[i].x * pts[j].y;
+          area -= pts[j].x * pts[i].y;
+        }
+        return Math.abs(area) / 2;
+      }
+
+      function isValidDocumentQuad(quad) {
+        const sorted = sortCorners(quad);
+        for (let i = 0; i < 4; i++) {
+          const p0 = sorted[(i + 3) % 4];
+          const p1 = sorted[i];
+          const p2 = sorted[(i + 1) % 4];
+          const v1x = p0.x - p1.x, v1y = p0.y - p1.y;
+          const v2x = p2.x - p1.x, v2y = p2.y - p1.y;
+          const len1 = Math.hypot(v1x, v1y);
+          const len2 = Math.hypot(v2x, v2y);
+          if (len1 < 20 || len2 < 20) return false;
+          const cosAngle = (v1x * v2x + v1y * v2y) / (len1 * len2);
+          const angleDeg = Math.acos(Math.max(-1, Math.min(1, cosAngle))) * 180 / Math.PI;
+          if (angleDeg < 42 || angleDeg > 138) return false;
+        }
+        return true;
+      }
+
+      function measureEdgeFit(pts, quad) {
+        let onEdgeCount = 0;
+        const thresholdDist = 4.5;
+        for (let i = 0; i < pts.length; i += 2) {
+          const p = pts[i];
+          let minD = Infinity;
+          for (let e = 0; e < 4; e++) {
+            const d = pointToSegmentDist(p, quad[e], quad[(e + 1) % 4]);
+            if (d < minD) minD = d;
+          }
+          if (minD <= thresholdDist) onEdgeCount++;
+        }
+        return onEdgeCount / Math.ceil(pts.length / 2);
+      }
+
+      function pointToSegmentDist(p, a, b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+        let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+      }
+
+      function sortCorners(pts) {
+        if (pts.length !== 4) return pts;
+        const cx = pts.reduce((s, p) => s + p.x, 0) / 4;
+        const cy = pts.reduce((s, p) => s + p.y, 0) / 4;
+        const clockwise = pts.slice().sort((a, b) => {
+          return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx);
+        });
+        let tlIdx = 0;
+        let minSum = Infinity;
+        clockwise.forEach((p, idx) => {
+          if (p.x + p.y < minSum) {
+            minSum = p.x + p.y;
+            tlIdx = idx;
+          }
+        });
+        return [
+          clockwise[tlIdx],
+          clockwise[(tlIdx + 1) % 4],
+          clockwise[(tlIdx + 2) % 4],
+          clockwise[(tlIdx + 3) % 4]
+        ];
+      }
+
+      // ========================================================================
+      // 3. 中央畫布繪製、四角拖曳微調、3.2 倍十字準星放大鏡與旋轉
+      // ========================================================================
+      function fitSourceCanvas() {
+        const item = getCurrentItem();
+        if (!item) return;
+
+        const rect = sourceViewport.getBoundingClientRect();
+        const availW = Math.max(200, rect.width - 32);
+        const availH = Math.max(200, rect.height - 32);
+
+        appState.displayScale = Math.min(availW / item.width, availH / item.height);
+        sourceCanvas.width = Math.round(item.width * appState.displayScale);
+        sourceCanvas.height = Math.round(item.height * appState.displayScale);
+        drawSourceOverlay();
+      }
+
+      function drawSourceOverlay() {
+        const item = getCurrentItem();
+        if (!item) return;
+
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const s = appState.displayScale;
+
+        sourceCtx.clearRect(0, 0, w, h);
+        sourceCtx.drawImage(item.origCanvas, 0, 0, w, h);
+
+        if (!item.corners || item.corners.length !== 4) return;
+        const dispPts = item.corners.map(p => ({ x: p.x * s, y: p.y * s }));
+
+        // 外部半透明遮罩凸顯選取框
+        sourceCtx.save();
+        sourceCtx.fillStyle = 'rgba(2, 6, 23, 0.52)';
+        sourceCtx.beginPath();
+        sourceCtx.rect(0, 0, w, h);
+        sourceCtx.moveTo(dispPts[0].x, dispPts[0].y);
+        sourceCtx.lineTo(dispPts[3].x, dispPts[3].y);
+        sourceCtx.lineTo(dispPts[2].x, dispPts[2].y);
+        sourceCtx.lineTo(dispPts[1].x, dispPts[1].y);
+        sourceCtx.closePath();
+        sourceCtx.fill('evenodd');
+        sourceCtx.restore();
+
+        // 高對比雙層框線
+        sourceCtx.save();
+        sourceCtx.lineWidth = 3;
+        sourceCtx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        sourceCtx.beginPath();
+        dispPts.forEach((p, idx) => idx === 0 ? sourceCtx.moveTo(p.x, p.y) : sourceCtx.lineTo(p.x, p.y));
+        sourceCtx.closePath();
+        sourceCtx.stroke();
+
+        sourceCtx.lineWidth = 1.8;
+        sourceCtx.strokeStyle = '#38bdf8';
+        sourceCtx.stroke();
+        sourceCtx.restore();
+
+        // 繪製 4 個控制角點與方位標籤
+        dispPts.forEach((p, idx) => {
+          const isSelected = idx === appState.selectedCornerIdx;
+          const isActive = idx === appState.activeCornerIdx;
+          const radius = isActive ? 11 : (isSelected ? 9.5 : 8);
+
+          sourceCtx.save();
+          if (isSelected || isActive) {
+            sourceCtx.beginPath();
+            sourceCtx.arc(p.x, p.y, radius + 4.5, 0, Math.PI * 2);
+            sourceCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            sourceCtx.fill();
+          }
+
+          sourceCtx.beginPath();
+          sourceCtx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          sourceCtx.fillStyle = CORNER_COLORS[idx];
+          sourceCtx.fill();
+          sourceCtx.lineWidth = 2.5;
+          sourceCtx.strokeStyle = '#ffffff';
+          sourceCtx.stroke();
+
+          const label = CORNER_NAMES[idx];
+          sourceCtx.font = 'bold 11px sans-serif';
+          const textW = sourceCtx.measureText(label).width;
+          const offsetX = (idx === 0 || idx === 3) ? -(textW + 18) : 14;
+          const offsetY = (idx === 0 || idx === 1) ? -14 : 18;
+          const boxX = Math.max(4, Math.min(w - textW - 14, p.x + offsetX));
+          const boxY = Math.max(16, Math.min(h - 6, p.y + offsetY));
+
+          sourceCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          sourceCtx.beginPath();
+          sourceCtx.roundRect(boxX - 4, boxY - 11, textW + 8, 15, 4);
+          sourceCtx.fill();
+
+          sourceCtx.fillStyle = '#f8fafc';
+          sourceCtx.fillText(label, boxX, boxY);
+          sourceCtx.restore();
+        });
+      }
+
+      function updateLoupe(origPt, clientX, clientY, cornerIdx) {
+        const item = getCurrentItem();
+        if (!item) return;
+
+        const loupeSize = 152;
+        const zoom = 3.2;
+        const sampleSize = loupeSize / zoom;
+
+        loupeCtx.clearRect(0, 0, loupeSize, loupeSize);
+        loupeCtx.fillStyle = '#020617';
+        loupeCtx.fillRect(0, 0, loupeSize, loupeSize);
+
+        loupeCtx.drawImage(
+          item.origCanvas,
+          origPt.x - sampleSize / 2,
+          origPt.y - sampleSize / 2,
+          sampleSize,
+          sampleSize,
+          0,
+          0,
+          loupeSize,
+          loupeSize
+        );
+
+        const prevPt = item.corners[(cornerIdx + 3) % 4];
+        const nextPt = item.corners[(cornerIdx + 1) % 4];
+        const center = loupeSize / 2;
+
+        loupeCtx.save();
+        loupeCtx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+        loupeCtx.lineWidth = 2;
+        loupeCtx.setLineDash([4, 3]);
+        loupeCtx.beginPath();
+        loupeCtx.moveTo(center + (prevPt.x - origPt.x) * zoom, center + (prevPt.y - origPt.y) * zoom);
+        loupeCtx.lineTo(center, center);
+        loupeCtx.lineTo(center + (nextPt.x - origPt.x) * zoom, center + (nextPt.y - origPt.y) * zoom);
+        loupeCtx.stroke();
+        loupeCtx.restore();
+
+        // 十字準星
+        loupeCtx.save();
+        loupeCtx.strokeStyle = '#ef4444';
+        loupeCtx.lineWidth = 1.5;
+        loupeCtx.beginPath();
+        loupeCtx.moveTo(center - 16, center);
+        loupeCtx.lineTo(center + 16, center);
+        loupeCtx.moveTo(center, center - 16);
+        loupeCtx.lineTo(center, center + 16);
+        loupeCtx.stroke();
+
+        loupeCtx.beginPath();
+        loupeCtx.arc(center, center, 3.5, 0, Math.PI * 2);
+        loupeCtx.fillStyle = '#ef4444';
+        loupeCtx.fill();
+        loupeCtx.restore();
+
+        loupeLabel.textContent = `${CORNER_NAMES[cornerIdx]}角 (${Math.round(origPt.x)}, ${Math.round(origPt.y)})`;
+
+        const vpRect = sourceViewport.getBoundingClientRect();
+        let left = clientX - vpRect.left + 24;
+        let top = clientY - vpRect.top - loupeSize - 16;
+
+        if (left + loupeSize > vpRect.width - 8) {
+          left = clientX - vpRect.left - loupeSize - 24;
+        }
+        if (top < 8) {
+          top = clientY - vpRect.top + 24;
+        }
+        loupeBox.style.left = `${Math.max(8, left)}px`;
+        loupeBox.style.top = `${Math.max(8, top)}px`;
+        loupeBox.classList.add('visible');
+      }
+
+      function getPointerPosInOrig(clientX, clientY) {
+        const item = getCurrentItem();
+        const rect = sourceCanvas.getBoundingClientRect();
+        const dispX = clientX - rect.left;
+        const dispY = clientY - rect.top;
+        return {
+          x: Math.max(0, Math.min(item.width, dispX / appState.displayScale)),
+          y: Math.max(0, Math.min(item.height, dispY / appState.displayScale)),
+          dispX,
+          dispY
+        };
+      }
+
+      function findNearestCorner(dispX, dispY, maxDist = 30) {
+        const item = getCurrentItem();
+        if (!item) return -1;
+        let bestIdx = -1;
+        let bestDist = maxDist;
+        item.corners.forEach((p, idx) => {
+          const dx = p.x * appState.displayScale - dispX;
+          const dy = p.y * appState.displayScale - dispY;
+          const d = Math.hypot(dx, dy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        });
+        return bestIdx;
+      }
+
+      sourceCanvas.addEventListener('pointerdown', (e) => {
+        const item = getCurrentItem();
+        if (!item) return;
+        const pos = getPointerPosInOrig(e.clientX, e.clientY);
+        const hitIdx = findNearestCorner(pos.dispX, pos.dispY, 32);
+        if (hitIdx !== -1) {
+          appState.isDragging = true;
+          appState.activeCornerIdx = hitIdx;
+          appState.selectedCornerIdx = hitIdx;
+          sourceCanvas.setPointerCapture(e.pointerId);
+          drawSourceOverlay();
+          updateLoupe(item.corners[hitIdx], e.clientX, e.clientY, hitIdx);
+        }
+      });
+
+      sourceCanvas.addEventListener('pointermove', (e) => {
+        const item = getCurrentItem();
+        if (!item) return;
+        const pos = getPointerPosInOrig(e.clientX, e.clientY);
+
+        if (appState.isDragging && appState.activeCornerIdx !== -1) {
+          item.corners[appState.activeCornerIdx] = { x: pos.x, y: pos.y };
+          markItemEdited(item);
+          drawSourceOverlay();
+          updateLoupe(item.corners[appState.activeCornerIdx], e.clientX, e.clientY, appState.activeCornerIdx);
+          schedulePreviewRender(false);
+        } else {
+          const hoverIdx = findNearestCorner(pos.dispX, pos.dispY, 26);
+          sourceCanvas.style.cursor = hoverIdx !== -1 ? 'grab' : 'crosshair';
+        }
+      });
+
+      function endDrag(e) {
+        if (!appState.isDragging) return;
+        appState.isDragging = false;
+        appState.activeCornerIdx = -1;
+        loupeBox.classList.remove('visible');
+        if (e && e.pointerId !== undefined) {
+          try { sourceCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        drawSourceOverlay();
+        schedulePreviewRender(true);
+      }
+
+      sourceCanvas.addEventListener('pointerup', endDrag);
+      sourceCanvas.addEventListener('pointercancel', endDrag);
+
+      function markItemEdited(item) {
+        if (item.status !== 'edited') {
+          item.status = 'edited';
+          renderQueueList();
+        }
+      }
+
+      function rotateCurrentItem(clockwise = true) {
+        const item = getCurrentItem();
+        if (!item) return;
+        const oldW = item.width;
+        const oldH = item.height;
+
+        const temp = document.createElement('canvas');
+        temp.width = oldH;
+        temp.height = oldW;
+        const tCtx = temp.getContext('2d');
+        tCtx.translate(temp.width / 2, temp.height / 2);
+        tCtx.rotate((clockwise ? 90 : -90) * Math.PI / 180);
+        tCtx.drawImage(item.origCanvas, -oldW / 2, -oldH / 2);
+
+        item.origCanvas = temp;
+        item.width = oldH;
+        item.height = oldW;
+        item.thumbUrl = createThumbnailDataUrl(temp, 120, 90);
+
+        item.corners = sortCorners(item.corners.map(pt =>
+          clockwise ? { x: oldH - pt.y, y: pt.x } : { x: pt.y, y: oldW - pt.x }
+        ));
+
+        markItemEdited(item);
+        renderQueueList();
+        fitSourceCanvas();
+        schedulePreviewRender(true);
+      }
+
+      // ========================================================================
+      // 4. 單應性矩陣 (Homography) 求解與逆向雙線性插值透視變形 + 4種掃描濾鏡
+      // ========================================================================
+      function calculateTargetDimensionsForItem(item, maxLongEdgeOverride = undefined) {
+        const [tl, tr, br, bl] = item.corners;
+        const topW = Math.hypot(tr.x - tl.x, tr.y - tl.y);
+        const botW = Math.hypot(br.x - bl.x, br.y - bl.y);
+        const leftH = Math.hypot(bl.x - tl.x, bl.y - tl.y);
+        const rightH = Math.hypot(br.x - tr.x, br.y - tr.y);
+
+        const estW = Math.max(topW, botW, 50);
+        const estH = Math.max(leftH, rightH, 50);
+
+        let aspect = estW / estH;
+        switch (item.ratioMode) {
+          case 'id-landscape':
+            aspect = 85.6 / 54.0;
+            break;
+          case 'id-portrait':
+            aspect = 54.0 / 85.6;
+            break;
+          case 'a4-portrait':
+            aspect = 210.0 / 297.0;
+            break;
+          case 'a4-landscape':
+            aspect = 297.0 / 210.0;
+            break;
+          case 'custom':
+            aspect = Math.max(0.1, (Number(item.customW) || 85.6) / (Number(item.customH) || 54));
+            break;
+          case 'auto':
+          default:
+            aspect = estW / estH;
+            break;
+        }
+
+        let longEdge = Math.max(estW, estH);
+        if (maxLongEdgeOverride !== undefined) {
+          if (maxLongEdgeOverride !== null) longEdge = maxLongEdgeOverride;
+        } else if (item.resolution !== 'original') {
+          longEdge = parseInt(item.resolution, 10) || 1400;
+        }
+
+        let outW, outH;
+        if (aspect >= 1) {
+          outW = Math.round(longEdge);
+          outH = Math.round(longEdge / aspect);
+        } else {
+          outH = Math.round(longEdge);
+          outW = Math.round(longEdge * aspect);
+        }
+
+        return {
+          width: Math.max(40, outW),
+          height: Math.max(40, outH)
+        };
+      }
+
+      function computeInverseHomography(dstW, dstH, srcQuad) {
+        const dstPts = [
+          { x: 0, y: 0 },
+          { x: dstW, y: 0 },
+          { x: dstW, y: dstH },
+          { x: 0, y: dstH }
+        ];
+
+        const A = [];
+        for (let i = 0; i < 4; i++) {
+          const u = dstPts[i].x;
+          const v = dstPts[i].y;
+          const x = srcQuad[i].x;
+          const y = srcQuad[i].y;
+          A.push([u, v, 1, 0, 0, 0, -u * x, -v * x, x]);
+          A.push([0, 0, 0, u, v, 1, -u * y, -v * y, y]);
+        }
+
+        const n = 8;
+        for (let col = 0; col < n; col++) {
+          let maxRow = col;
+          for (let row = col + 1; row < n; row++) {
+            if (Math.abs(A[row][col]) > Math.abs(A[maxRow][col])) {
+              maxRow = row;
+            }
+          }
+          [A[col], A[maxRow]] = [A[maxRow], A[col]];
+
+          const pivot = A[col][col];
+          if (Math.abs(pivot) < 1e-10) continue;
+
+          for (let j = col; j <= n; j++) A[col][j] /= pivot;
+          for (let row = 0; row < n; row++) {
+            if (row !== col) {
+              const factor = A[row][col];
+              for (let j = col; j <= n; j++) {
+                A[row][j] -= factor * A[col][j];
+              }
+            }
+          }
+        }
+
+        return [
+          A[0][8], A[1][8], A[2][8],
+          A[3][8], A[4][8], A[5][8],
+          A[6][8], A[7][8], 1
+        ];
+      }
+
+      /**
+       * 將指定項目執行完整透視變形並套用濾鏡，輸出至目標 Canvas
+       */
+      function renderItemToCanvas(item, targetCanvas, maxLongEdgeOverride = undefined) {
+        const dims = calculateTargetDimensionsForItem(item, maxLongEdgeOverride);
+        const outW = dims.width;
+        const outH = dims.height;
+
+        targetCanvas.width = outW;
+        targetCanvas.height = outH;
+        const ctx = targetCanvas.getContext('2d');
+
+        const srcW = item.width;
+        const srcH = item.height;
+        const srcData = item.origCanvas.getContext('2d').getImageData(0, 0, srcW, srcH).data;
+        const dstImgData = ctx.createImageData(outW, outH);
+        const dstData = dstImgData.data;
+
+        const H = computeInverseHomography(outW, outH, item.corners);
+        const h0 = H[0], h1 = H[1], h2 = H[2];
+        const h3 = H[3], h4 = H[4], h5 = H[5];
+        const h6 = H[6], h7 = H[7], h8 = H[8];
+
+        const filter = item.filterMode;
+
+        for (let y = 0; y < outH; y++) {
+          let numX = h1 * y + h2;
+          let numY = h4 * y + h5;
+          let den = h7 * y + h8;
+
+          for (let x = 0; x < outW; x++) {
+            const invDen = 1.0 / den;
+            const sx = numX * invDen;
+            const sy = numY * invDen;
+
+            numX += h0;
+            numY += h3;
+            den += h6;
+
+            const dstIdx = (y * outW + x) * 4;
+
+            if (sx >= 0 && sx < srcW - 1 && sy >= 0 && sy < srcH - 1) {
+              const x0 = sx | 0;
+              const y0 = sy | 0;
+              const x1 = x0 + 1;
+              const y1 = y0 + 1;
+              const fx = sx - x0;
+              const fy = sy - y0;
+              const w00 = (1 - fx) * (1 - fy);
+              const w10 = fx * (1 - fy);
+              const w01 = (1 - fx) * fy;
+              const w11 = fx * fy;
+
+              const i00 = (y0 * srcW + x0) * 4;
+              const i10 = (y0 * srcW + x1) * 4;
+              const i01 = (y1 * srcW + x0) * 4;
+              const i11 = (y1 * srcW + x1) * 4;
+
+              let r = srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11;
+              let g = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
+              let b = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
+
+              if (filter === 'whiten') {
+                // 文件增白去陰影（保留色彩同時提亮淺色紙張底色並增強文字對比）
+                r = Math.min(255, Math.max(0, (r - 128) * 1.24 + 146));
+                g = Math.min(255, Math.max(0, (g - 128) * 1.24 + 146));
+                b = Math.min(255, Math.max(0, (b - 128) * 1.24 + 146));
+              } else if (filter === 'bw') {
+                // 高對比黑白掃描
+                let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                lum = (lum - 128) * 1.65 + 138;
+                lum = lum > 180 ? Math.min(255, lum * 1.15) : Math.max(0, lum * 0.85);
+                r = g = b = lum;
+              }
+
+              dstData[dstIdx] = r;
+              dstData[dstIdx + 1] = g;
+              dstData[dstIdx + 2] = b;
+              dstData[dstIdx + 3] = 255;
+            } else {
+              dstData[dstIdx] = 255;
+              dstData[dstIdx + 1] = 255;
+              dstData[dstIdx + 2] = 255;
+              dstData[dstIdx + 3] = 255;
+            }
+          }
+        }
+
+        // 若選擇「自動文字銳化」，套用 3x3 Unsharp Convolution Kernel
+        if (filter === 'sharpen') {
+          applySharpenFilter(dstData, outW, outH);
+        }
+
+        ctx.putImageData(dstImgData, 0, 0);
+        return targetCanvas;
+      }
+
+      function applySharpenFilter(data, w, h) {
+        const copy = new Uint8ClampedArray(data);
+        // 銳化核心: [0, -0.6, 0, -0.6, 3.4, -0.6, 0, -0.6, 0]
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (y * w + x) * 4;
+            const top = ((y - 1) * w + x) * 4;
+            const bot = ((y + 1) * w + x) * 4;
+            const left = (y * w + (x - 1)) * 4;
+            const right = (y * w + (x + 1)) * 4;
+
+            for (let c = 0; c < 3; c++) {
+              const val = 3.4 * copy[idx + c] - 0.6 * (copy[top + c] + copy[bot + c] + copy[left + c] + copy[right + c]);
+              data[idx + c] = val < 0 ? 0 : (val > 255 ? 255 : val);
+            }
+          }
+        }
+      }
+
+      function schedulePreviewRender(highQuality = false) {
+        const item = getCurrentItem();
+        if (!item) return;
+        if (appState.renderScheduled && !highQuality) return;
+        appState.renderScheduled = true;
+
+        requestAnimationFrame(() => {
+          appState.renderScheduled = false;
+          const limit = (appState.isDragging && !highQuality) ? 680 : undefined;
+          renderItemToCanvas(item, previewCanvas, limit);
+
+          const fullDims = calculateTargetDimensionsForItem(item);
+          previewDimLabel.textContent = `${fullDims.width} × ${fullDims.height} px`;
+
+          if (highQuality) {
+            scheduleFileSizeEstimate();
+          }
+        });
+      }
+
+      function scheduleFileSizeEstimate() {
+        clearTimeout(appState.estimateTimer);
+        appState.estimateTimer = setTimeout(() => {
+          const item = getCurrentItem();
+          if (!item) return;
+          const tempCanvas = document.createElement('canvas');
+          renderItemToCanvas(item, tempCanvas);
+          tempCanvas.toBlob((blob) => {
+            if (blob) {
+              const kb = (blob.size / 1024).toFixed(1);
+              estimatedSizeText.textContent = `約 ${kb} KB`;
+            }
+          }, 'image/jpeg', item.quality / 100);
+        }, 120);
+      }
+
+      // ========================================================================
+      // 5. 命名規則與單張/批次匯出（含純原生 JS ZIP 打包器與 PDF 生成器）
+      // ========================================================================
+      function getOutputFileName(item, index, ext = 'jpg') {
+        const rule = namingRuleSelect.value;
+        if (rule === 'prefix_seq') {
+          const prefix = (customPrefixInput.value || '證件').trim();
+          const seq = String(index + 1).padStart(3, '0');
+          return `${prefix}_${seq}.${ext}`;
+        }
+        return `${item.baseName}_已校正.${ext}`;
+      }
+
+      function canvasToJpegBytes(canvas, qualityRatio) {
+        const dataUrl = canvas.toDataURL('image/jpeg', qualityRatio);
+        const base64 = dataUrl.split(',')[1];
+        const binaryStr = atob(base64);
+        const len = binaryStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      // 單張下載
+      function exportSingleDownload() {
+        const item = getCurrentItem();
+        if (!item) return;
+
+        const outCanvas = document.createElement('canvas');
+        renderItemToCanvas(item, outCanvas);
+        const fileName = getOutputFileName(item, appState.activeIndex, 'jpg');
+
+        outCanvas.toBlob((blob) => {
+          if (!blob) return;
+          triggerBlobDownload(blob, fileName);
+          item.status = 'exported';
+          renderQueueList();
+          showToast(`✅ 已下載：${fileName}`);
+        }, 'image/jpeg', item.quality / 100);
+      }
+
+      // 單張複製到剪貼簿
+      async function copySingleToClipboard() {
+        const item = getCurrentItem();
+        if (!item) return;
+        try {
+          const outCanvas = document.createElement('canvas');
+          renderItemToCanvas(item, outCanvas);
+          outCanvas.toBlob(async (blob) => {
+            if (!blob) return;
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'image/png': blob })
+            ]);
+            showToast('📋 已複製目前拉正後的圖片，可直接 Ctrl+V 貼上！');
+          }, 'image/png');
+        } catch (err) {
+          console.error(err);
+          showToast('⚠️ 瀏覽器安全限制無法寫入剪貼簿，請使用下載功能');
+        }
+      }
+
+      // 逐張批次直接下載
+      async function exportBatchDirectDownload() {
+        const total = appState.items.length;
+        if (total === 0) return;
+
+        showProgress('正在逐張校正並下載獨立 JPG 檔案...', `處理中 0 / ${total}`, 0);
+
+        for (let i = 0; i < total; i++) {
+          const item = appState.items[i];
+          updateProgress(`正在處理：${item.baseName} (${i + 1} / ${total})`, Math.round(((i + 1) / total) * 100));
+
+          const outCanvas = document.createElement('canvas');
+          renderItemToCanvas(item, outCanvas);
+          const fileName = getOutputFileName(item, i, 'jpg');
+
+          await new Promise(resolve => {
+            outCanvas.toBlob((blob) => {
+              if (blob) triggerBlobDownload(blob, fileName);
+              item.status = 'exported';
+              setTimeout(resolve, 220); // 間隔 220ms 避免瀏覽器攔截連續下載
+            }, 'image/jpeg', item.quality / 100);
+          });
+        }
+
+        renderQueueList();
+        hideProgress();
+        showToast(`✅ 已完成全部 ${total} 張照片的逐張下載`);
+      }
+
+      // ========================================================================
+      // 5A. 純原生 JavaScript ZIP 打包器（無外部 JSZip 依賴，含 CRC32 與 UTF-8 檔名支援）
+      // ========================================================================
+      const CRC32_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[i] = c;
+        }
+        return table;
+      })();
+
+      function computeCrc32(uint8Arr) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < uint8Arr.length; i++) {
+          crc = CRC32_TABLE[(crc ^ uint8Arr[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function buildZipBlob(entries) {
+        // entries: Array<{ name: string, data: Uint8Array }>
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        const now = new Date();
+        const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+        const dosDate = (((now.getFullYear() - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+        for (const entry of entries) {
+          const nameBytes = encoder.encode(entry.name);
+          const dataBytes = entry.data;
+          const crc = computeCrc32(dataBytes);
+          const size = dataBytes.length;
+
+          // Local File Header (30 bytes + nameBytes)
+          const localHeader = new ArrayBuffer(30 + nameBytes.length);
+          const lv = new DataView(localHeader);
+          lv.setUint32(0, 0x04034b50, true); // Local file header signature
+          lv.setUint16(4, 20, true);         // Version needed (2.0)
+          lv.setUint16(6, 0x0800, true);     // General purpose bit flag (Bit 11 = UTF-8 filename)
+          lv.setUint16(8, 0, true);          // Compression method: 0 (STORE - JPEG 已經高度壓縮)
+          lv.setUint16(10, dosTime, true);
+          lv.setUint16(12, dosDate, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);      // Compressed size
+          lv.setUint32(22, size, true);      // Uncompressed size
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);         // Extra field length
+          new Uint8Array(localHeader, 30).set(nameBytes);
+
+          localParts.push(new Uint8Array(localHeader));
+          localParts.push(dataBytes);
+
+          // Central Directory Header (46 bytes + nameBytes)
+          const centralHeader = new ArrayBuffer(46 + nameBytes.length);
+          const cv = new DataView(centralHeader);
+          cv.setUint32(0, 0x02014b50, true); // Central directory signature
+          cv.setUint16(4, 20, true);         // Version made by
+          cv.setUint16(6, 20, true);         // Version needed
+          cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+          cv.setUint16(10, 0, true);         // Compression method: STORE
+          cv.setUint16(12, dosTime, true);
+          cv.setUint16(14, dosDate, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);         // Extra length
+          cv.setUint16(32, 0, true);         // File comment length
+          cv.setUint16(34, 0, true);         // Disk number start
+          cv.setUint16(36, 0, true);         // Internal file attributes
+          cv.setUint32(38, 0, true);         // External file attributes
+          cv.setUint32(42, offset, true);    // Relative offset of local header
+          new Uint8Array(centralHeader, 46).set(nameBytes);
+
+          centralParts.push(new Uint8Array(centralHeader));
+          offset += 30 + nameBytes.length + size;
+        }
+
+        const centralStartOffset = offset;
+        let centralSize = 0;
+        for (const cp of centralParts) centralSize += cp.length;
+
+        // End of Central Directory Record (22 bytes)
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, centralStartOffset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], {
+          type: 'application/zip'
+        });
+      }
+
+      async function exportBatchZip() {
+        const total = appState.items.length;
+        if (total === 0) return;
+
+        showProgress('正在執行透視拉正並打包 ZIP 壓縮檔...', `準備處理 0 / ${total}`, 0);
+
+        const zipEntries = [];
+        const usedNames = new Set();
+
+        for (let i = 0; i < total; i++) {
+          const item = appState.items[i];
+          updateProgress(`正在校正並加入壓縮檔：${item.baseName} (${i + 1} / ${total})`, Math.round(((i + 0.8) / total) * 100));
+          await new Promise(r => setTimeout(r, 15));
+
+          const outCanvas = document.createElement('canvas');
+          renderItemToCanvas(item, outCanvas);
+          const jpgBytes = canvasToJpegBytes(outCanvas, item.quality / 100);
+
+          let fileName = getOutputFileName(item, i, 'jpg');
+          // 避免 ZIP 內出現重複檔名
+          if (usedNames.has(fileName)) {
+            fileName = fileName.replace(/\.jpg$/i, `_${i + 1}.jpg`);
+          }
+          usedNames.add(fileName);
+
+          zipEntries.push({ name: fileName, data: jpgBytes });
+          item.status = 'exported';
+        }
+
+        const zipBlob = buildZipBlob(zipEntries);
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        triggerBlobDownload(zipBlob, `已拉正證件批次_${dateStr}.zip`);
+
+        renderQueueList();
+        hideProgress();
+        showToast(`📦 已成功打包 ${total} 張照片為單一 ZIP 檔下載！`);
+      }
+
+      // ========================================================================
+      // 5B. 純原生 JavaScript PDF 1.4 多頁生成器（無外部 jsPDF 依賴，直接嵌入 DCTDecode JPEG）
+      // ========================================================================
+      function buildMultiPagePdfBlob(pages, pageMode = 'a4') {
+        // pages: Array<{ jpgBytes: Uint8Array, width: number, height: number }>
+        const encoder = new TextEncoder();
+        const chunks = [];
+        let byteOffset = 0;
+        const xrefOffsets = [0]; // Object 0 is always free
+
+        function writeStr(str) {
+          const bytes = encoder.encode(str);
+          chunks.push(bytes);
+          byteOffset += bytes.length;
+        }
+
+        function writeBytes(bytes) {
+          chunks.push(bytes);
+          byteOffset += bytes.length;
+        }
+
+        function startObj(objNum) {
+          xrefOffsets[objNum] = byteOffset;
+          writeStr(`${objNum} 0 obj\n`);
+        }
+
+        function endObj() {
+          writeStr(`\nendobj\n`);
+        }
+
+        // PDF 檔頭
+        writeStr(`%PDF-1.4\n%\xE2\xE3\xCF\xD3\n`);
+
+        // 物件編號規劃：
+        // 1: Catalog
+        // 2: Pages
+        // 每頁 i (0 .. N-1) 佔用 3 個物件：
+        //   pageObj = 3 + i * 3
+        //   contentObj = 4 + i * 3
+        //   imgObj = 5 + i * 3
+        const pageObjIds = pages.map((_, i) => 3 + i * 3);
+
+        // Obj 1: Catalog
+        startObj(1);
+        writeStr(`<< /Type /Catalog /Pages 2 0 R >>`);
+        endObj();
+
+        // Obj 2: Pages
+        startObj(2);
+        writeStr(`<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+        endObj();
+
+        // 逐頁建立 Page, Content Stream 與 Image XObject
+        pages.forEach((pg, i) => {
+          const pageObjId = 3 + i * 3;
+          const contentObjId = 4 + i * 3;
+          const imgObjId = 5 + i * 3;
+
+          let pageW, pageH, drawX, drawY, drawW, drawH;
+
+          if (pageMode === 'a4') {
+            // 標準 A4 尺寸 (72 DPI 下為 595.28 x 841.89 pt)
+            pageW = 595.28;
+            pageH = 841.89;
+            const margin = 36; // 0.5 英吋安全邊距
+            const availW = pageW - margin * 2;
+            const availH = pageH - margin * 2;
+            const scale = Math.min(availW / pg.width, availH / pg.height);
+            drawW = pg.width * scale;
+            drawH = pg.height * scale;
+            drawX = (pageW - drawW) / 2;
+            drawY = (pageH - drawH) / 2;
+          } else {
+            // 依證件原始拉正比例滿版頁面
+            pageW = pg.width;
+            pageH = pg.height;
+            drawX = 0;
+            drawY = 0;
+            drawW = pageW;
+            drawH = pageH;
+          }
+
+          // Page Object
+          startObj(pageObjId);
+          writeStr(
+            `<< /Type /Page /Parent 2 0 R ` +
+            `/MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] ` +
+            `/Resources << /XObject << /Im${i} ${imgObjId} 0 R >> >> ` +
+            `/Contents ${contentObjId} 0 R >>`
+          );
+          endObj();
+
+          // Content Stream (將圖片繪製於指定座標與大小)
+          const streamCmd = `q\n${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${drawX.toFixed(2)} ${drawY.toFixed(2)} cm\n/Im${i} Do\nQ\n`;
+          startObj(contentObjId);
+          writeStr(`<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream`);
+          endObj();
+
+          // Image XObject (直接使用 JPEG 原始位元組流 DCTDecode)
+          startObj(imgObjId);
+          writeStr(
+            `<< /Type /XObject /Subtype /Image ` +
+            `/Width ${pg.width} /Height ${pg.height} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 ` +
+            `/Filter /DCTDecode /Length ${pg.jpgBytes.length} >>\nstream\n`
+          );
+          writeBytes(pg.jpgBytes);
+          writeStr(`\nendstream`);
+          endObj();
+        });
+
+        // Cross-Reference Table (xref)
+        const xrefStart = byteOffset;
+        const totalObjs = xrefOffsets.length;
+        writeStr(`xref\n0 ${totalObjs}\n`);
+        writeStr(`0000000000 65535 f \n`);
+        for (let id = 1; id < totalObjs; id++) {
+          const offStr = String(xrefOffsets[id]).padStart(10, '0');
+          writeStr(`${offStr} 00000 n \n`);
+        }
+
+        // Trailer
+        writeStr(
+          `trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\n` +
+          `startxref\n${xrefStart}\n%%EOF`
+        );
+
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+      async function exportBatchPdf() {
+        const total = appState.items.length;
+        if (total === 0) return;
+
+        showProgress('正在執行透視拉正並合併生成多頁 PDF...', `準備處理 0 / ${total}`, 0);
+
+        const pdfPages = [];
+        for (let i = 0; i < total; i++) {
+          const item = appState.items[i];
+          updateProgress(`正在排版第 ${i + 1} / ${total} 頁：${item.baseName}`, Math.round(((i + 0.8) / total) * 100));
+          await new Promise(r => setTimeout(r, 15));
+
+          const outCanvas = document.createElement('canvas');
+          renderItemToCanvas(item, outCanvas);
+          const jpgBytes = canvasToJpegBytes(outCanvas, item.quality / 100);
+
+          pdfPages.push({
+            jpgBytes,
+            width: outCanvas.width,
+            height: outCanvas.height
+          });
+          item.status = 'exported';
+        }
+
+        const pdfBlob = buildMultiPagePdfBlob(pdfPages, pdfPageModeSelect.value);
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        triggerBlobDownload(pdfBlob, `證件資料彙整_${dateStr}.pdf`);
+
+        renderQueueList();
+        hideProgress();
+        showToast(`📑 已將 ${total} 張照片合併匯出為單一多頁 PDF 檔！`);
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      function showProgress(title, sub, pct) {
+        progressTitle.textContent = title;
+        progressSub.textContent = sub;
+        progressBarFill.style.width = `${pct}%`;
+        progressModal.classList.add('active');
+      }
+
+      function updateProgress(sub, pct) {
+        progressSub.textContent = sub;
+        progressBarFill.style.width = `${pct}%`;
+      }
+
+      function hideProgress() {
+        progressModal.classList.remove('active');
+      }
+
+      // ========================================================================
+      // 6. 事件綁定與鍵盤快捷鍵
+      // ========================================================================
+      btnAddFiles.addEventListener('click', () => fileInputMultiple.click());
+      dropzone.addEventListener('click', () => fileInputMultiple.click());
+      btnAddFolder.addEventListener('click', () => folderInput.click());
+
+      fileInputMultiple.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          importImageFiles(e.target.files);
+          fileInputMultiple.value = '';
+        }
+      });
+
+      folderInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          importImageFiles(e.target.files);
+          folderInput.value = '';
+        }
+      });
+
+      // 全域拖放支援（支援一次拖曳多張圖片或整個資料夾）
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          dragCounter++;
+          globalDragBanner.classList.add('active');
+        }
+      });
+
+      window.addEventListener('dragleave', () => {
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          globalDragBanner.classList.remove('active');
+        }
+      });
+
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+
+      window.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        globalDragBanner.classList.remove('active');
+
+        if (!e.dataTransfer) return;
+
+        // 支援拖曳資料夾（透過 webkitGetAsEntry 遞迴讀取）
+        const items = e.dataTransfer.items;
+        if (items && items.length > 0 && items[0].webkitGetAsEntry) {
+          const collectedFiles = [];
+          const traverseEntry = async (entry) => {
+            if (!entry) return;
+            if (entry.isFile) {
+              await new Promise(resolve => {
+                entry.file(file => {
+                  if (file.type.startsWith('image/')) collectedFiles.push(file);
+                  resolve();
+                }, () => resolve());
+              });
+            } else if (entry.isDirectory) {
+              const reader = entry.createReader();
+              const readAllEntries = async () => {
+                const entries = await new Promise(resolve => reader.readEntries(resolve, () => resolve([])));
+                if (entries.length > 0) {
+                  for (const sub of entries) await traverseEntry(sub);
+                  await readAllEntries();
+                }
+              };
+              await readAllEntries();
+            }
+          };
+
+          for (let i = 0; i < items.length; i++) {
+            const entry = items[i].webkitGetAsEntry();
+            if (entry) await traverseEntry(entry);
+          }
+
+          if (collectedFiles.length > 0) {
+            importImageFiles(collectedFiles);
+            return;
+          }
+        }
+
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          importImageFiles(e.dataTransfer.files);
+        }
+      });
+
+      // 全域 Ctrl+V 連續貼上多張照片追加至佇列
+      window.addEventListener('paste', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+
+        const pastedFiles = [];
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const blob = item.getAsFile();
+            if (blob) {
+              const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+              pastedFiles.push(new File([blob], `貼上圖片_${ts}_${pastedFiles.length + 1}.png`, { type: blob.type }));
+            }
+          }
+        }
+        if (pastedFiles.length > 0) {
+          importImageFiles(pastedFiles);
+        }
+      });
+
+      btnPasteClipboard.addEventListener('click', async () => {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.read) {
+            showToast('💡 請直接按鍵盤 Ctrl + V 貼上圖片');
+            return;
+          }
+          const clipItems = await navigator.clipboard.read();
+          const files = [];
+          for (const ci of clipItems) {
+            const imgType = ci.types.find(t => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await ci.getType(imgType);
+              const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+              files.push(new File([blob], `剪貼簿_${ts}.png`, { type: imgType }));
+            }
+          }
+          if (files.length > 0) {
+            importImageFiles(files);
+          } else {
+            showToast('⚠️ 剪貼簿中目前沒有圖片');
+          }
+        } catch (_) {
+          showToast('💡 請直接按鍵盤 Ctrl + V 貼上圖片');
+        }
+      });
+
+      // 佇列導覽與清空
+      btnPrevItem.addEventListener('click', () => selectQueueItem(appState.activeIndex - 1));
+      btnNextItem.addEventListener('click', () => selectQueueItem(appState.activeIndex + 1));
+      btnClearAll.addEventListener('click', clearAllItems);
+
+      // 重新自動偵測與模式切換
+      btnAutoDetect.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        const detected = detectDocumentQuad(item.origCanvas, item.detectMode);
+        if (detected && detected.length === 4) {
+          item.corners = sortCorners(detected);
+          item.status = 'auto';
+          showToast(`✨ 已使用「${DETECT_MODE_LABELS[item.detectMode]}」重新定位四角`);
+        } else {
+          item.corners = getInsetCorners(item.width, item.height);
+          showToast('ℹ️ 未找到明顯外框，已重設預設邊界');
+        }
+        renderQueueList();
+        drawSourceOverlay();
+        schedulePreviewRender(true);
+      });
+
+      btnDetectMode.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        item.detectMode = (item.detectMode + 1) % DETECT_MODE_LABELS.length;
+        btnDetectMode.textContent = `🎛️ 模式：${DETECT_MODE_LABELS[item.detectMode]}`;
+        btnAutoDetect.click();
+      });
+
+      btnFullCorners.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        item.corners = [
+          { x: 0, y: 0 },
+          { x: item.width, y: 0 },
+          { x: item.width, y: item.height },
+          { x: 0, y: item.height }
+        ];
+        markItemEdited(item);
+        drawSourceOverlay();
+        schedulePreviewRender(true);
+      });
+
+      btnRotateLeft.addEventListener('click', () => rotateCurrentItem(false));
+      btnRotateRight.addEventListener('click', () => rotateCurrentItem(true));
+
+      // 一鍵同步目前比例與濾鏡設定至佇列全部照片
+      btnSyncAllSettings.addEventListener('click', () => {
+        const current = getCurrentItem();
+        if (!current || appState.items.length <= 1) {
+          showToast('ℹ️ 目前佇列中只有一張照片');
+          return;
+        }
+        appState.items.forEach(item => {
+          item.ratioMode = current.ratioMode;
+          item.customW = current.customW;
+          item.customH = current.customH;
+          item.filterMode = current.filterMode;
+          item.resolution = current.resolution;
+          item.quality = current.quality;
+        });
+        showToast(`🔄 已將「比例、濾鏡與解析度」同步套用到全部 ${appState.items.length} 張照片！`);
+      });
+
+      // 比例模式按鈕
+      ratioBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = getCurrentItem();
+          if (!item) return;
+          item.ratioMode = btn.dataset.ratio;
+          ratioBtns.forEach(b => b.classList.toggle('active', b === btn));
+          customRatioRow.classList.toggle('visible', item.ratioMode === 'custom');
+          schedulePreviewRender(true);
+        });
+      });
+
+      [customRatioW, customRatioH].forEach(inp => {
+        inp.addEventListener('input', () => {
+          const item = getCurrentItem();
+          if (!item) return;
+          item.customW = parseFloat(customRatioW.value) || 85.6;
+          item.customH = parseFloat(customRatioH.value) || 54;
+          schedulePreviewRender(true);
+        });
+      });
+
+      // 影像增強濾鏡按鈕
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = getCurrentItem();
+          if (!item) return;
+          item.filterMode = btn.dataset.filter;
+          filterBtns.forEach(b => b.classList.toggle('active', b === btn));
+          schedulePreviewRender(true);
+        });
+      });
+
+      resolutionSelect.addEventListener('change', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        item.resolution = resolutionSelect.value;
+        schedulePreviewRender(true);
+      });
+
+      qualityRange.addEventListener('input', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        item.quality = parseInt(qualityRange.value, 10);
+        qualityVal.textContent = `${item.quality}%`;
+        scheduleFileSizeEstimate();
+      });
+
+      namingRuleSelect.addEventListener('change', () => {
+        customPrefixRow.style.display = namingRuleSelect.value === 'prefix_seq' ? 'flex' : 'none';
+      });
+
+      // 匯出按鈕事件
+      btnCopySingle.addEventListener('click', copySingleToClipboard);
+      btnDownloadSingle.addEventListener('click', exportSingleDownload);
+      btnBatchZip.addEventListener('click', exportBatchZip);
+      btnBatchPdf.addEventListener('click', exportBatchPdf);
+      btnBatchDirectDownload.addEventListener('click', exportBatchDirectDownload);
+
+      // 鍵盤快捷鍵：PageUp/PageDown 或 Alt+左右切換照片；方向鍵微調角點
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        const item = getCurrentItem();
+        if (!item) return;
+
+        // 切換上一張 / 下一張
+        if (e.key === 'PageUp' || (e.altKey && e.key === 'ArrowLeft')) {
+          e.preventDefault();
+          if (appState.activeIndex > 0) selectQueueItem(appState.activeIndex - 1);
+          return;
+        }
+        if (e.key === 'PageDown' || (e.altKey && e.key === 'ArrowRight')) {
+          e.preventDefault();
+          if (appState.activeIndex < appState.items.length - 1) selectQueueItem(appState.activeIndex + 1);
+          return;
+        }
+
+        // 方向鍵 1px 微調當前選中角點（按住 Shift 為 5px）
+        if (appState.selectedCornerIdx !== -1 && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          const step = e.shiftKey ? 5 : 1;
+          const pt = item.corners[appState.selectedCornerIdx];
+          if (e.key === 'ArrowLeft') pt.x = Math.max(0, pt.x - step);
+          if (e.key === 'ArrowRight') pt.x = Math.min(item.width, pt.x + step);
+          if (e.key === 'ArrowUp') pt.y = Math.max(0, pt.y - step);
+          if (e.key === 'ArrowDown') pt.y = Math.min(item.height, pt.y + step);
+
+          markItemEdited(item);
+          drawSourceOverlay();
+          schedulePreviewRender(true);
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (getCurrentItem()) fitSourceCanvas();
+      });
+    })();
+  </script>
+</body>
+</html>
